@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Letter Catch — Kids Learning Game</title>
+  <style>
+    /* ========== CSS ========== */
+    :root {
+      --card-bg: rgba(255, 255, 255, 0.92);
+      --shadow: 0 8px 32px rgba(80, 40, 120, 0.25);
+      --accent: #7c3aed;
+      --accent-2: #ec4899;
+      --success: #22c55e;
+      --danger: #f43f5e;
+      --text: #1e1b4b;
+      --radius: 20px;
+      --tap-min: 48px;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+      touch-action: manipulation;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      overflow-x: hidden;
+      background: linear-gradient(145deg, #667eea 0%, #764ba2 35%, #f093fb 70%, #4facfe 100%);
+      background-attachment: fixed;
+    }
+
+    .app {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 12px 14px 24px;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: clamp(1.15rem, 4vw, 1.45rem);
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.2);
+      margin: 8px 0 12px;
+      letter-spacing: 0.02em;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .stat-card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 10px 8px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .stat-card.target {
+      grid-column: span 1;
+    }
+
+    .stat-label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #64748b;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--accent);
+      line-height: 1.1;
+    }
+
+    .stat-value.target-letter {
+      font-size: 2.25rem;
+      color: var(--accent-2);
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .btn {
+      min-height: var(--tap-min);
+      min-width: 120px;
+      padding: 12px 18px;
+      border: none;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.2s;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-pause {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+    }
+
+    .btn-restart {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+    }
+
+    .playfield-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 280px;
+      border-radius: 24px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(8px);
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35), var(--shadow);
+      margin-bottom: 16px;
+      touch-action: manipulation;
+    }
+
+    .playfield {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    .falling-letter {
+      position: absolute;
+      top: 0;
+      width: 44px;
+      height: 44px;
+      margin-left: -22px;
+      margin-top: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #fff;
+      border-radius: 14px;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+      transition: transform 0.12s ease, opacity 0.25s ease;
+      will-change: transform;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .falling-letter.popped {
+      transform: scale(1.35);
+      opacity: 0;
+    }
+
+    .lead {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .lead h2 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--text);
+      text-align: center;
+    }
+
+    .lead-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    @media (min-width: 400px) {
+      .lead-form {
+        flex-direction: row;
+        align-items: stretch;
+      }
+      .lead-form input {
+        flex: 1;
+      }
+    }
+
+    .lead-form input {
+      min-height: var(--tap-min);
+      padding: 12px 14px;
+      border: 2px solid #e2e8f0;
+      border-radius: 14px;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .lead-form input:focus {
+      border-color: var(--accent);
+    }
+
+    .lead-form input.error {
+      border-color: var(--danger);
+    }
+
+    .btn-submit {
+      min-height: var(--tap-min);
+      padding: 12px 20px;
+      border: none;
+      border-radius: 14px;
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 4px 16px rgba(124, 58, 237, 0.4);
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      white-space: nowrap;
+    }
+
+    .lead-msg {
+      margin-top: 10px;
+      text-align: center;
+      font-weight: 700;
+      min-height: 1.4em;
+      color: var(--success);
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .lead-msg.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(30, 27, 75, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    .overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal {
+      background: #fff;
+      border-radius: 24px;
+      padding: 24px 20px;
+      max-width: 360px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.25);
+      transform: scale(0.9) translateY(12px);
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .overlay.open .modal {
+      transform: scale(1) translateY(0);
+    }
+
+    .modal h3 {
+      margin: 0 0 10px;
+      font-size: 1.25rem;
+      color: var(--text);
+    }
+
+    .modal p {
+      margin: 0 0 18px;
+      color: #64748b;
+      font-size: 0.95rem;
+      line-height: 1.45;
+    }
+
+    .modal .btn {
+      width: 100%;
+      max-width: 220px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    }
+
+    .paused-badge {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(255, 255, 255, 0.95);
+      padding: 14px 28px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: var(--accent);
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      z-index: 5;
+    }
+
+    .playfield-wrap.is-paused .paused-badge {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <!-- ========== HTML ========== -->
+  <div class="app">
+    <h1>Letter Catch</h1>
+
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-label">Score</div>
+        <div class="stat-value" id="scoreDisplay">0</div>
+      </div>
+      <div class="stat-card target">
+        <div class="stat-label">Target Letter</div>
+        <div class="stat-value target-letter" id="targetDisplay">A</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Speed</div>
+        <div class="stat-value" id="speedDisplay">1</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button type="button" class="btn btn-pause" id="pauseBtn" aria-pressed="false">Pause</button>
+      <button type="button" class="btn btn-restart" id="restartBtn">Restart</button>
+    </div>
+
+    <div class="playfield-wrap" id="playfieldWrap">
+      <div class="playfield" id="playfield" aria-label="Falling letters tap area"></div>
+      <div class="paused-badge" id="pausedBadge">Paused</div>
+    </div>
+
+    <section class="lead" aria-labelledby="leadHeading">
+      <h2 id="leadHeading">Get more fun learning games for your kids!</h2>
+      <form class="lead-form" id="leadForm" novalidate>
+        <input
+          type="email"
+          id="emailInput"
+          name="email"
+          placeholder="Your email"
+          autocomplete="email"
+          inputmode="email"
+          aria-label="Email address"
+        />
+        <button type="submit" class="btn-submit">Get Access</button>
+      </form>
+      <p class="lead-msg" id="leadMsg" role="status" aria-live="polite"></p>
+    </section>
+  </div>
+
+  <div class="overlay" id="scoreOverlay" aria-hidden="true">
+    <div class="modal" role="dialog" aria-labelledby="modalTitle" aria-describedby="modalDesc">
+      <h3 id="modalTitle">You’re doing great!</h3>
+      <p id="modalDesc">Want more games like this? Drop your email below — we’ll send fun learning ideas for your kids.</p>
+      <button type="button" class="btn" id="modalOk">Got it!</button>
+    </div>
+  </div>
+
+  <script>
+    /* ========== JavaScript ========== */
+    (function () {
+      "use strict";
+
+      const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+      const PALETTE = [
+        ["#f472b6", "#db2777"],
+        ["#34d399", "#059669"],
+        ["#60a5fa", "#2563eb"],
+        ["#fbbf24", "#d97706"],
+        ["#a78bfa", "#7c3aed"],
+        ["#2dd4bf", "#0d9488"],
+        ["#fb923c", "#ea580c"],
+        ["#f87171", "#dc2626"],
+      ];
+
+      const playfield = document.getElementById("playfield");
+      const playfieldWrap = document.getElementById("playfieldWrap");
+      const scoreDisplay = document.getElementById("scoreDisplay");
+      const targetDisplay = document.getElementById("targetDisplay");
+      const speedDisplay = document.getElementById("speedDisplay");
+      const pauseBtn = document.getElementById("pauseBtn");
+      const restartBtn = document.getElementById("restartBtn");
+      const leadForm = document.getElementById("leadForm");
+      const emailInput = document.getElementById("emailInput");
+      const leadMsg = document.getElementById("leadMsg");
+      const scoreOverlay = document.getElementById("scoreOverlay");
+      const modalOk = document.getElementById("modalOk");
+
+      let score = 0;
+      let targetLetter = "A";
+      let paused = false;
+      let rafId = 0;
+      let lastTs = 0;
+      let spawnAccumulator = 0;
+      let emailPromptShown = false;
+      const STORAGE_KEY = "letterCatch_leads";
+
+      const letters = [];
+
+      function randomLetter() {
+        return LETTERS[Math.floor(Math.random() * LETTERS.length)];
+      }
+
+      function pickTarget() {
+        targetLetter = randomLetter();
+        targetDisplay.textContent = targetLetter;
+      }
+
+      function getSpeedLevel() {
+        return 1 + Math.min(8, Math.floor(score / 3));
+      }
+
+      function fallSpeedPxPerSec() {
+        const lvl = getSpeedLevel();
+        return 80 + lvl * 35;
+      }
+
+      function spawnIntervalSec() {
+        const lvl = getSpeedLevel();
+        return Math.max(0.55, 1.35 - lvl * 0.08);
+      }
+
+      function updateHud() {
+        scoreDisplay.textContent = String(score);
+        speedDisplay.textContent = String(getSpeedLevel());
+      }
+
+      function letterGradient() {
+        const [a, b] = PALETTE[Math.floor(Math.random() * PALETTE.length)];
+        return `linear-gradient(145deg, ${a}, ${b})`;
+      }
+
+      function spawnLetter() {
+        const el = document.createElement("button");
+        el.type = "button";
+        el.className = "falling-letter";
+        const ch = randomLetter();
+        el.textContent = ch;
+        el.dataset.letter = ch;
+        el.setAttribute("aria-label", "Letter " + ch);
+        el.style.background = letterGradient();
+        const rect = playfield.getBoundingClientRect();
+        const w = rect.width;
+        const margin = 36;
+        const x = margin + Math.random() * Math.max(20, w - margin * 2);
+        el.style.left = x + "px";
+        el.style.transform = "translateY(-36px)";
+        playfield.appendChild(el);
+        letters.push({ el, y: -36, letter: ch });
+      }
+
+      function removeLetterEntry(entry) {
+        const i = letters.indexOf(entry);
+        if (i !== -1) letters.splice(i, 1);
+        if (entry.el.parentNode) entry.el.parentNode.removeChild(entry.el);
+      }
+
+      function clearAllLetters() {
+        letters.forEach(function (entry) {
+          if (entry.el.parentNode) entry.el.parentNode.removeChild(entry.el);
+        });
+        letters.length = 0;
+      }
+
+      // —— Web Audio (simple synthesized SFX, no external files) ——
+      let audioCtx = null;
+      function getAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        return audioCtx;
+      }
+
+      function playPop() {
+        const ctx = getAudio();
+        if (!ctx) return;
+        if (ctx.state === "suspended") ctx.resume();
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(580, ctx.currentTime);
+        o.frequency.exponentialRampToValueAtTime(220, ctx.currentTime + 0.06);
+        g.gain.setValueAtTime(0.12, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
+        o.connect(g);
+        g.connect(ctx.destination);
+        o.start(ctx.currentTime);
+        o.stop(ctx.currentTime + 0.09);
+      }
+
+      function playCorrect() {
+        const ctx = getAudio();
+        if (!ctx) return;
+        if (ctx.state === "suspended") ctx.resume();
+        [523.25, 659.25, 783.99].forEach(function (freq, i) {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = "sine";
+          o.frequency.value = freq;
+          const t = ctx.currentTime + i * 0.05;
+          g.gain.setValueAtTime(0, t);
+          g.gain.linearRampToValueAtTime(0.1, t + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+          o.connect(g);
+          g.connect(ctx.destination);
+          o.start(t);
+          o.stop(t + 0.22);
+        });
+      }
+
+      function playWrong() {
+        const ctx = getAudio();
+        if (!ctx) return;
+        if (ctx.state === "suspended") ctx.resume();
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = "sawtooth";
+        o.frequency.setValueAtTime(180, ctx.currentTime);
+        o.frequency.linearRampToValueAtTime(100, ctx.currentTime + 0.15);
+        g.gain.setValueAtTime(0.08, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+        o.connect(g);
+        g.connect(ctx.destination);
+        o.start(ctx.currentTime);
+        o.stop(ctx.currentTime + 0.2);
+      }
+
+      // —— Speech ——
+      function speakLetter(letter) {
+        if (!window.speechSynthesis) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(letter);
+        u.rate = 0.85;
+        u.pitch = 1.15;
+        const voices = window.speechSynthesis.getVoices();
+        const prefer = voices.find(function (v) {
+          return /female|girl|samantha|victoria|zira|karen/i.test(v.name + v.voiceURI);
+        });
+        if (prefer) u.voice = prefer;
+        window.speechSynthesis.speak(u);
+      }
+
+      if (window.speechSynthesis) {
+        window.speechSynthesis.onvoiceschanged = function () {};
+      }
+
+      function maybeShowEmailPrompt() {
+        if (emailPromptShown || score < 10) return;
+        emailPromptShown = true;
+        scoreOverlay.classList.add("open");
+        scoreOverlay.setAttribute("aria-hidden", "false");
+        paused = true;
+        pauseBtn.textContent = "Resume";
+        pauseBtn.setAttribute("aria-pressed", "true");
+        playfieldWrap.classList.add("is-paused");
+      }
+
+      function closeEmailPrompt() {
+        scoreOverlay.classList.remove("open");
+        scoreOverlay.setAttribute("aria-hidden", "true");
+        paused = false;
+        pauseBtn.textContent = "Pause";
+        pauseBtn.setAttribute("aria-pressed", "false");
+        playfieldWrap.classList.remove("is-paused");
+        lastTs = 0;
+        if (!rafId) rafId = requestAnimationFrame(tick);
+      }
+
+      function onLetterPointerDown(e) {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        e.preventDefault();
+        const t = e.currentTarget;
+        const ch = t.dataset.letter;
+        if (!ch || t.classList.contains("popped")) return;
+        playPop();
+        const entry = letters.find(function (x) {
+          return x.el === t;
+        });
+        if (!entry) return;
+
+        if (ch === targetLetter) {
+          score += 1;
+          playCorrect();
+          speakLetter(ch);
+          pickTarget();
+          t.classList.add("popped");
+          setTimeout(function () {
+            removeLetterEntry(entry);
+          }, 200);
+        } else {
+          score -= 1;
+          playWrong();
+          t.classList.add("popped");
+          setTimeout(function () {
+            removeLetterEntry(entry);
+          }, 200);
+        }
+        updateHud();
+        maybeShowEmailPrompt();
+      }
+
+      function bindLetter(el) {
+        el.addEventListener("pointerdown", onLetterPointerDown);
+      }
+
+      function tick(ts) {
+        rafId = 0;
+        if (paused) return;
+
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+
+        const speed = fallSpeedPxPerSec();
+        const h = playfield.getBoundingClientRect().height;
+
+        for (let i = letters.length - 1; i >= 0; i--) {
+          const entry = letters[i];
+          entry.y += speed * dt;
+          entry.el.style.transform = "translateY(" + entry.y + "px)";
+          if (entry.y > h + 40) {
+            removeLetterEntry(entry);
+          }
+        }
+
+        spawnAccumulator += dt;
+        const interval = spawnIntervalSec();
+        if (spawnAccumulator >= interval) {
+          spawnAccumulator = 0;
+          spawnLetter();
+        }
+
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function startLoop() {
+        if (rafId) cancelAnimationFrame(rafId);
+        lastTs = 0;
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function initGame() {
+        score = 0;
+        spawnAccumulator = 0;
+        pickTarget();
+        clearAllLetters();
+        updateHud();
+        spawnLetter();
+        startLoop();
+      }
+
+      pauseBtn.addEventListener("click", function () {
+        paused = !paused;
+        pauseBtn.textContent = paused ? "Resume" : "Pause";
+        pauseBtn.setAttribute("aria-pressed", paused ? "true" : "false");
+        playfieldWrap.classList.toggle("is-paused", paused);
+        if (!paused) {
+          lastTs = 0;
+          startLoop();
+        } else if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      });
+
+      restartBtn.addEventListener("click", function () {
+        paused = false;
+        emailPromptShown = false;
+        scoreOverlay.classList.remove("open");
+        scoreOverlay.setAttribute("aria-hidden", "true");
+        pauseBtn.textContent = "Pause";
+        pauseBtn.setAttribute("aria-pressed", "false");
+        playfieldWrap.classList.remove("is-paused");
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = 0;
+        initGame();
+      });
+
+      modalOk.addEventListener("click", closeEmailPrompt);
+      scoreOverlay.addEventListener("click", function (e) {
+        if (e.target === scoreOverlay) closeEmailPrompt();
+      });
+
+      function isValidEmail(s) {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s).trim());
+      }
+
+      leadForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const raw = emailInput.value;
+        emailInput.classList.remove("error");
+        if (!isValidEmail(raw)) {
+          emailInput.classList.add("error");
+          leadMsg.textContent = "Please enter a valid email.";
+          leadMsg.classList.add("visible");
+          leadMsg.style.color = "var(--danger)";
+          return;
+        }
+        try {
+          const existing = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+          if (!Array.isArray(existing)) throw new Error();
+          const email = raw.trim().toLowerCase();
+          if (existing.indexOf(email) === -1) existing.push(email);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(existing));
+        } catch (err) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify([raw.trim().toLowerCase()]));
+        }
+        leadMsg.textContent = "You're in! 🎉";
+        leadMsg.style.color = "var(--success)";
+        leadMsg.classList.add("visible");
+        emailInput.value = "";
+      });
+
+      const _origSpawn = spawnLetter;
+      spawnLetter = function () {
+        _origSpawn();
+        const last = letters[letters.length - 1];
+        if (last) bindLetter(last.el);
+      };
+
+      initGame();
+    })();
+  </script>
+</body>
+</html>
